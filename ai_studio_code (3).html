@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LensAI - Final Deployment Builder</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        body { background: #0f172a; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; text-align: center; }
+        .box { background: #1e293b; padding: 40px; border-radius: 20px; border: 1px solid #334155; box-shadow: 0 20px 50px rgba(0,0,0,0.5); max-width: 500px; }
+        h1 { color: #10b981; margin: 0 0 10px 0; }
+        p { color: #94a3b8; margin-bottom: 30px; line-height: 1.5; }
+        .step { background: #334155; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 14px; text-align: left; }
+        .step strong { color: #10b981; }
+        button { background: #10b981; color: #064e3b; font-size: 18px; font-weight: 800; padding: 15px 40px; border: none; border-radius: 12px; cursor: pointer; transition: 0.2s; width: 100%; margin-top: 20px; }
+        button:hover { background: #34d399; transform: translateY(-2px); }
+        button:disabled { opacity: 0.5; cursor: wait; }
+        #status { margin-top: 15px; font-family: monospace; color: #10b981; min-height: 20px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>LensAI Website & App</h1>
+        <p>This package contains the full marketing website and the premium web application.</p>
+        
+        <div class="step"><strong>Step 1:</strong> Click the button below to download the project.</div>
+        <div class="step"><strong>Step 2:</strong> Go to <a href="https://vercel.com/new" target="_blank" style="color: #60a5fa;">Vercel.com</a> and import this project.</div>
+        <div class="step"><strong>Step 3:</strong> Vercel will give you a live <code>.vercel.app</code> domain instantly.</div>
+
+        <button id="btn" onclick="buildAndDownload()">DOWNLOAD DEPLOYABLE ZIP</button>
+        <div id="status"></div>
+    </div>
+
+<!-- ======================================================= -->
+<!-- CONFIGURATION FILES -->
+<!-- ======================================================= -->
+
+<script type="text/plain" data-path="package.json">
+{
+  "name": "lens-ai-premium",
+  "private": true,
+  "version": "3.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@google/genai": "^0.1.0",
+    "lucide-react": "^0.344.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.64",
+    "@types/react-dom": "^18.2.21",
+    "@vitejs/plugin-react": "^4.2.1",
+    "autoprefixer": "^10.4.18",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.2.2",
+    "vite": "^5.1.6"
+  }
+}
+</script>
+
+<script type="text/plain" data-path="vite.config.ts">
+import { defineConfig, loadEnv } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    plugins: [react()],
+    define: {
+      'process.env.API_KEY': JSON.stringify(env.API_KEY)
+    }
+  }
+})
+</script>
+
+<script type="text/plain" data-path="tsconfig.json">
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"],
+  "exclude": ["node_modules"]
+}
+</script>
+
+<script type="text/plain" data-path="tailwind.config.js">
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {},
+  },
+  plugins: [],
+}
+</script>
+
+<script type="text/plain" data-path="postcss.config.js">
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+}
+</script>
+
+<script type="text/plain" data-path="metadata.json">
+{
+  "name": "LensAI Premium",
+  "description": "Premium object identification powered by Gemini 2.5 Flash.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
+</script>
+
+<script type="text/plain" data-path="index.html">
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="LensAI: Advanced AI Object Identification and Analysis. Identify plants, minerals, and more with 4K precision." />
+    <title>LensAI - Premium Object Identifier</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap');
+      html { scroll-behavior: smooth; }
+      body { font-family: 'Inter', sans-serif; background-color: #000; color: #fff; overflow-x: hidden; }
+      .font-mono { font-family: 'JetBrains Mono', monospace; }
+      .glass-panel { background: rgba(20, 20, 20, 0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); }
+      .scrollbar-hide::-webkit-scrollbar { display: none; }
+      .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      .stagger-enter { opacity: 0; animation: fadeSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .delay-100 { animation-delay: 100ms; }
+      .delay-200 { animation-delay: 200ms; }
+      .delay-300 { animation-delay: 300ms; }
+      @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      .ease-spring { transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
+</html>
+</script>
+
+<!-- ======================================================= -->
+<!-- SOURCE CODE -->
+<!-- ======================================================= -->
+
+<script type="text/plain" data-path="src/index.tsx">
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+
+const rootElement = document.getElementById('root');
+if (!rootElement) throw new Error("Root not found");
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+</script>
+
+<script type="text/plain" data-path="src/types.ts">
+export interface IdentificationResult {
+  name: string;
+  scientificName: string;
+  category: string;
+  origin: string;
+  description: string;
+  confidence: number;
+  funFact: string;
+  careInstructions?: string;
+  warning?: string;
+}
+
+export interface HistoryItem extends IdentificationResult {
+  id: string;
+  timestamp: number;
+  imageUrl: string;
+}
+
+export enum AppView {
+  CAMERA = 'CAMERA',
+  RESULT = 'RESULT',
+  HISTORY = 'HISTORY',
+  ABOUT = 'ABOUT',
+  OWNER_TOOLS = 'OWNER_TOOLS',
+  SUBSCRIPTION = 'SUBSCRIPTION',
+  LEGAL = 'LEGAL',
+  BANKING = 'BANKING',
+}
+
+export interface CameraConfig {
+  facingMode: 'user' | 'environment';
+  flash: boolean;
+}
+</script>
+
+<script type="text/plain" data-path="src/services/geminiService.ts">
+import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { IdentificationResult } from "../types";
+
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
+const identificationSchema: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    name: { type: Type.STRING },
+    scientificName: { type: Type.STRING },
+    category: { type: Type.STRING },
+    origin: { type: Type.STRING },
+    description: { type: Type.STRING },
+    confidence: { type: Type.NUMBER },
+    funFact: { type: Type.STRING },
+    careInstructions: { type: Type.STRING },
+    warning: { type: Type.STRING },
+  },
+  required: ["name", "scientificName", "category", "origin", "description", "confidence", "funFact", "careInstructions"],
+};
+
+export const identifyObject = async (base64Image: string, additionalPrompt?: string): Promise<IdentificationResult> => {
+  try {
+    const cleanBase64 = base64Image.replace(/^data:image\/(png|jpeg|jpg|webp);base64,/, "");
+    let promptText = "Analyze this image with high precision. Identify the main object and provide details.";
+    if (additionalPrompt) promptText += ` User Context: "${additionalPrompt}".`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: {
+        parts: [{ inlineData: { mimeType: "image/jpeg", data: cleanBase64 } }, { text: promptText }],
+      },
+      config: { responseMimeType: "application/json", responseSchema: identificationSchema },
+    });
+
+    if (!response.text) throw new Error("No response from Gemini.");
+    return JSON.parse(response.text) as IdentificationResult;
+  } catch (error) {
+    console.error("Gemini identification failed:", error);
+    throw error;
+  }
+};
+</script>
+
+<script type="text/plain" data-path="src/App.tsx">
+import React, { useState, useEffect } from 'react';
+import { CameraView } from './components/CameraView';
+import { ResultCard } from './components/ResultCard';
+import { LockScreen } from './components/LockScreen';
+import { AboutView } from './components/AboutView';
+import { HistoryView } from './components/HistoryView';
+import { OwnerToolsView } from './components/OwnerToolsView';
+import { SubscriptionView } from './components/SubscriptionView';
+import { LandingView } from './components/LandingView';
+import { LegalView } from './components/LegalView';
+import { BankingView } from './components/BankingView';
+import { identifyObject } from './services/geminiService';
+import { AppView, IdentificationResult, HistoryItem } from './types';
+import { AlertTriangle, X, CheckCircle2 } from 'lucide-react';
+
+const NotificationToast: React.FC<{ message: string; type: 'error' | 'success'; onClose: () => void }> = ({ message, type, onClose }) => {
+  useEffect(() => { const timer = setTimeout(onClose, 5000); return () => clearTimeout(timer); }, [onClose]);
+  return (
+    <div className={`absolute top-6 left-6 right-6 z-[100] flex items-center p-4 rounded-xl shadow-2xl backdrop-blur-md animate-in slide-in-from-top-4 duration-300 border ${type === 'error' ? 'bg-red-500/20 border-red-500/40 text-red-100' : 'bg-emerald-500/20 border-emerald-500/40 text-emerald-100'}`}>
+      <div className={`p-2 rounded-full mr-3 shrink-0 ${type === 'error' ? 'bg-red-500/20' : 'bg-emerald-500/20'}`}>
+        {type === 'error' ? <AlertTriangle className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+      </div>
+      <p className="text-sm font-medium flex-1 leading-tight">{message}</p>
+      <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-full transition-colors ml-2"><X className="w-4 h-4 opacity-70" /></button>
+    </div>
+  );
+};
+
+const createThumbnail = (base64Image: string): Promise<string> => {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const targetWidth = 600;
+      if (img.width <= targetWidth) { resolve(base64Image); return; }
+      const scale = targetWidth / img.width;
+      canvas.width = targetWidth;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.7));
+      } else { resolve(base64Image); }
+    };
+    img.onerror = () => resolve(base64Image);
+    img.src = base64Image;
+  });
+};
+
+const App: React.FC = () => {
+  const [hasLaunched, setHasLaunched] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [view, setView] = useState<AppView>(AppView.CAMERA);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [currentResult, setCurrentResult] = useState<IdentificationResult | null>(null);
+  const [currentImage, setCurrentImage] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [notification, setNotification] = useState<{ message: string; type: 'error' | 'success' } | null>(null);
+  const [isPremium, setIsPremium] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem('lensAI_history');
+    if (saved) { try { setHistory(JSON.parse(saved)); } catch (e) { localStorage.removeItem('lensAI_history'); } }
+  }, []);
+
+  const saveToHistory = async (result: IdentificationResult, fullImage: string) => {
+    try {
+      const thumbnailImage = await createThumbnail(fullImage);
+      const newItem: HistoryItem = { ...result, id: Date.now().toString(), timestamp: Date.now(), imageUrl: thumbnailImage };
+      const newHistory = [newItem, ...history].slice(0, 30);
+      localStorage.setItem('lensAI_history', JSON.stringify(newHistory));
+      setHistory(newHistory);
+    } catch (e) { console.warn("Failed to save history", e); }
+  };
+
+  const handleCapture = async (imageSrc: string, userPrompt?: string) => {
+    setCurrentImage(imageSrc);
+    setIsProcessing(true);
+    setNotification(null);
+    try {
+      const result = await identifyObject(imageSrc, userPrompt);
+      setCurrentResult(result);
+      saveToHistory(result, imageSrc);
+      setView(AppView.RESULT);
+    } catch (error: any) {
+      setNotification({ message: "Identification failed. Check connection.", type: 'error' });
+    } finally { setIsProcessing(false); }
+  };
+
+  const clearHistory = () => { if(confirm("Clear all history?")) { setHistory([]); localStorage.removeItem('lensAI_history'); setNotification({message: "Cleared", type: 'success'}); } };
+  const handleUpgrade = () => { setIsPremium(true); setNotification({ message: "Premium Activated!", type: 'success' }); setView(AppView.CAMERA); };
+  const handleLogout = () => { setIsAuthenticated(false); setHasLaunched(false); setView(AppView.CAMERA); };
+
+  if (view === AppView.LEGAL) return <LegalView onBack={() => setView(AppView.CAMERA)} />;
+  if (view === AppView.ABOUT) return <AboutView onBack={() => setView(AppView.CAMERA)} />;
+  if (!hasLaunched) return <LandingView onLaunch={() => setHasLaunched(true)} onOpenLegal={() => setView(AppView.LEGAL)} onOpenAbout={() => setView(AppView.ABOUT)} />;
+  if (!isAuthenticated) return <LockScreen onUnlock={() => setIsAuthenticated(true)} />;
+  if (view === AppView.SUBSCRIPTION) return <SubscriptionView onBack={() => setView(AppView.CAMERA)} onUpgrade={handleUpgrade} />;
+  if (view === AppView.OWNER_TOOLS) return <OwnerToolsView onBack={() => setView(AppView.CAMERA)} onLogout={handleLogout} />;
+  if (view === AppView.BANKING) return <BankingView onBack={() => setView(AppView.CAMERA)} />;
+  if (view === AppView.HISTORY) return <><HistoryView history={history} onBack={() => setView(AppView.CAMERA)} onClear={clearHistory} onSelect={(item) => { setCurrentImage(item.imageUrl); setCurrentResult(item); setView(AppView.RESULT); }} />{notification && <NotificationToast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}</>;
+  if (view === AppView.RESULT && currentResult && currentImage) return <div className="h-screen bg-black overflow-hidden relative"><ResultCard result={currentResult} imageSrc={currentImage} history={history} onClose={() => setView(AppView.CAMERA)} /></div>;
+
+  return (
+    <div className="h-screen w-screen bg-black overflow-hidden relative">
+      {notification && <NotificationToast message={notification.message} type={notification.type} onClose={() => setNotification(null)} />}
+      <CameraView 
+        onCapture={handleCapture} isProcessing={isProcessing} isPremium={isPremium}
+        onOpenHistory={() => setView(AppView.HISTORY)} onOpenAbout={() => setView(AppView.ABOUT)}
+        onOpenOwnerTools={() => setView(AppView.OWNER_TOOLS)} onOpenSubscription={() => setView(AppView.SUBSCRIPTION)}
+        onOpenBanking={() => setView(AppView.BANKING)}
+      />
+    </div>
+  );
+};
+export default App;
+</script>
+
+<script type="text/plain" data-path="src/components/LandingView.tsx">
+import React, { useState } from 'react';
+import { ArrowRight, ScanLine, Smartphone, Zap, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
+const FaqItem = ({q, a}: {q: string, a: string}) => { const [open, setOpen] = useState(false); return (<div className="border-b border-white/10"><button onClick={() => setOpen(!open)} className="w-full py-4 flex justify-between items-center text-left hover:text-emerald-400 transition-colors"><span className="font-bold">{q}</span>{open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}</button>{open && <p className="text-gray-400 pb-4 text-sm leading-relaxed">{a}</p>}</div>) }
+export const LandingView: React.FC<{ onLaunch: () => void, onOpenLegal: () => void, onOpenAbout: () => void }> = ({ onLaunch, onOpenLegal, onOpenAbout }) => (
+  <div className="min-h-screen bg-black text-white font-sans selection:bg-emerald-500/30">
+    <nav className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-white/10 px-6 py-4 flex justify-between items-center"><div className="flex items-center gap-2 font-bold text-lg"><div className="bg-emerald-500 p-1 rounded"><ScanLine size={16} className="text-black"/></div> LensAI</div><button onClick={onLaunch} className="px-4 py-2 bg-white/10 rounded-full text-xs font-bold border border-white/10 hover:bg-emerald-500 hover:text-black transition-all">Launch App</button></nav>
+    <header className="pt-32 pb-20 px-6 text-center max-w-4xl mx-auto"><div className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold mb-6">v2.5 SYSTEM ONLINE</div><h1 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-b from-white to-gray-500 bg-clip-text text-transparent">Identify the Unknown.</h1><p className="text-xl text-gray-400 mb-10 max-w-2xl mx-auto">Scientific-grade analysis powered by Gemini 2.5.</p><div className="flex flex-col sm:flex-row gap-4 justify-center"><button onClick={onLaunch} className="px-8 py-4 bg-emerald-500 text-black font-bold rounded-full text-lg hover:scale-105 transition shadow-[0_0_30px_rgba(16,185,129,0.3)]">Initialize System</button><button onClick={onOpenAbout} className="px-8 py-4 bg-white/5 border border-white/10 text-white font-bold rounded-full text-lg hover:bg-white/10 transition">Features</button></div></header>
+    <section className="py-20 px-6 max-w-3xl mx-auto"><h2 className="text-3xl font-bold text-center mb-12">FAQ</h2><FaqItem q="Is it free?" a="Yes, the basic explorer tier is free forever."/><FaqItem q="How accurate is it?" a="We use the latest Gemini 2.5 Flash model."/></section>
+    <footer className="py-10 border-t border-white/10 text-center text-xs text-gray-600"><p>&copy; 2025 LensAI Technologies.</p></footer>
+  </div>
+);
+</script>
+
+<script type="text/plain" data-path="src/components/BankingView.tsx">
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Eye, EyeOff, Plus, MoreHorizontal, Send, Lock, Unlock, BarChart3, Search, X, PieChart, TrendingUp } from 'lucide-react';
+
+interface BankingViewProps {
+  onBack: () => void;
+}
+
+interface Transaction {
+  id: string;
+  title: string;
+  date: string;
+  amount: number;
+  type: 'credit' | 'debit';
+  category: string;
+}
+
+export const BankingView: React.FC<BankingViewProps> = ({ onBack }) => {
+  const [balance, setBalance] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
+  const [isFrozen, setIsFrozen] = useState(false);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [showSendModal, setShowSendModal] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [recipient, setRecipient] = useState('');
+  const [amount, setAmount] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    const savedWallet = localStorage.getItem('lensAI_wallet');
+    if (savedWallet) {
+      const data = JSON.parse(savedWallet);
+      setBalance(data.balance);
+      setTransactions(data.transactions);
+      setIsFrozen(data.isFrozen || false);
+    } else {
+      const initialBalance = 1250.00;
+      const initialTransactions: Transaction[] = [
+        { id: '1', title: 'Research Grant Deposit', date: 'Today', amount: 500.00, type: 'credit', category: 'Deposit' },
+        { id: '2', title: 'LensAI Premium (Yearly)', date: 'Yesterday', amount: 49.99, type: 'debit', category: 'Subscription' },
+        { id: '3', title: 'Cloud Storage Expansion', date: 'May 12', amount: 9.99, type: 'debit', category: 'Service' },
+        { id: '4', title: 'Initial Funding', date: 'May 01', amount: 809.98, type: 'credit', category: 'Deposit' },
+      ];
+      setBalance(initialBalance);
+      setTransactions(initialTransactions);
+      localStorage.setItem('lensAI_wallet', JSON.stringify({ balance: initialBalance, transactions: initialTransactions, isFrozen: false }));
+    }
+  }, []);
+
+  const saveState = (newBalance: number, newTx: Transaction[], newFrozenState: boolean) => {
+    setBalance(newBalance);
+    setTransactions(newTx);
+    setIsFrozen(newFrozenState);
+    localStorage.setItem('lensAI_wallet', JSON.stringify({ balance: newBalance, transactions: newTx, isFrozen: newFrozenState }));
+  };
+
+  const handleTopUp = () => {
+    if (isFrozen) return;
+    const addAmount = 100;
+    const newBalance = balance + addAmount;
+    const newTransaction: Transaction = { id: Date.now().toString(), title: 'Quick Top-Up', date: 'Just now', amount: addAmount, type: 'credit', category: 'Deposit' };
+    saveState(newBalance, [newTransaction, ...transactions], isFrozen);
+  };
+
+  const toggleFreeze = () => saveState(balance, transactions, !isFrozen);
+
+  const handleSendMoney = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!recipient || !amount) return;
+    const sendVal = parseFloat(amount);
+    if (sendVal > balance) { alert("Insufficient funds."); return; }
+    setIsProcessing(true);
+    setTimeout(() => {
+      const newBalance = balance - sendVal;
+      const newTransaction: Transaction = { id: Date.now().toString(), title: `Transfer to ${recipient}`, date: 'Just now', amount: sendVal, type: 'debit', category: 'Transfer' };
+      saveState(newBalance, [newTransaction, ...transactions], isFrozen);
+      setIsProcessing(false); setShowSendModal(false); setRecipient(''); setAmount('');
+    }, 1500);
+  };
+
+  const spendingByCategory = transactions.filter(t => t.type === 'debit').reduce((acc, curr) => { acc[curr.category] = (acc[curr.category] || 0) + curr.amount; return acc; }, {} as Record<string, number>);
+  const totalSpent = Object.values(spendingByCategory).reduce((a, b) => a + b, 0);
+
+  return (
+    <div className="h-screen bg-black text-white flex flex-col overflow-hidden animate-in fade-in duration-300 relative">
+      <div className="absolute top-[-20%] right-[-20%] w-[60%] h-[60%] bg-emerald-900/20 rounded-full blur-[100px] pointer-events-none" />
+      {showAnalytics && (
+        <div className="absolute inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col animate-in slide-in-from-bottom duration-300">
+           <div className="p-6 pt-8 flex items-center justify-between border-b border-white/10">
+              <div className="flex items-center gap-3"><div className="p-2 bg-purple-500/20 rounded-lg"><BarChart3 className="w-5 h-5 text-purple-400"/></div><h2 className="text-xl font-bold">Analytics</h2></div>
+              <button onClick={() => setShowAnalytics(false)} className="p-2 rounded-full hover:bg-white/10"><X className="w-6 h-6"/></button>
+           </div>
+           <div className="flex-1 overflow-y-auto p-6 space-y-8">
+              <div className="text-center"><p className="text-neutral-400 text-xs uppercase tracking-widest mb-1">Total Spending</p><h1 className="text-3xl font-bold">${totalSpent.toFixed(2)}</h1></div>
+              <div className="p-5 rounded-2xl bg-neutral-900 border border-white/5">
+                 <h3 className="text-xs font-bold text-neutral-500 uppercase mb-4 flex items-center gap-2"><PieChart size={14}/> Breakdown by Category</h3>
+                 <div className="space-y-4">
+                    {Object.entries(spendingByCategory).map(([cat, amt]) => (
+                        <div key={cat}><div className="flex justify-between text-sm mb-1"><span className="font-medium text-white">{cat}</span><span className="text-neutral-400">${amt.toFixed(2)}</span></div><div className="h-2 w-full bg-neutral-800 rounded-full overflow-hidden"><div style={{width: `${(amt/totalSpent)*100}%`}} className="h-full bg-purple-500 rounded-full"></div></div></div>
+                    ))}
+                    {Object.keys(spendingByCategory).length === 0 && <p className="text-sm text-neutral-600 italic">No spending data yet.</p>}
+                 </div>
+              </div>
+              <div className="p-5 rounded-2xl bg-neutral-900 border border-white/5">
+                 <h3 className="text-xs font-bold text-neutral-500 uppercase mb-4 flex items-center gap-2"><TrendingUp size={14}/> Monthly Trend</h3>
+                 <div className="flex items-end justify-between h-24 space-x-2 pt-4">
+                     {[40, 60, 30, 80, 50, 90, 65].map((h, i) => (<div key={i} className="w-full bg-purple-900/20 rounded-t-sm relative group"><div style={{ height: `${h}%` }} className="absolute bottom-0 left-0 right-0 bg-purple-500 rounded-t-sm opacity-60 group-hover:opacity-100 transition-opacity"></div></div>))}
+                 </div>
+              </div>
+           </div>
+        </div>
+      )}
+      {showSendModal && (
+        <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6 animate-in fade-in duration-200">
+           <div className="w-full max-w-sm bg-neutral-900 border border-white/10 rounded-3xl p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+              <div className="flex justify-between items-center mb-6"><h3 className="text-xl font-bold">Send Money</h3><button onClick={() => setShowSendModal(false)} className="p-2 rounded-full hover:bg-white/10"><X className="w-5 h-5"/></button></div>
+              <form onSubmit={handleSendMoney} className="space-y-4">
+                <div><label className="text-xs font-bold text-neutral-500 uppercase tracking-widest block mb-2">Recipient</label><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" /><input type="text" placeholder="Name or ID" value={recipient} onChange={(e) => setRecipient(e.target.value)} className="w-full bg-black border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-emerald-500" required /></div></div>
+                <div><label className="text-xs font-bold text-neutral-500 uppercase tracking-widest block mb-2">Amount</label><div className="relative"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-emerald-500">$</span><input type="number" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full bg-black border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-lg font-bold focus:outline-none focus:border-emerald-500" required min="0.01" step="0.01" /></div></div>
+                <button type="submit" disabled={isProcessing} className="w-full py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold mt-4 transition-all active:scale-[0.98] disabled:opacity-50 flex justify-center items-center">{isProcessing ? <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" /> : 'Confirm Transfer'}</button>
+              </form>
+           </div>
+        </div>
+      )}
+      <div className="p-6 pt-8 flex items-center justify-between z-10">
+        <button onClick={onBack} className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors"><ArrowLeft className="w-6 h-6" /></button><h2 className="text-lg font-bold tracking-tight">Lens Financial</h2><button className="p-2 rounded-full hover:bg-white/10"><MoreHorizontal className="w-6 h-6 text-neutral-400" /></button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-6 pb-8 scrollbar-hide">
+        <div className="mb-8 text-center"><p className="text-neutral-400 text-sm font-medium mb-1">Total Balance</p><h1 className="text-4xl font-bold text-white tracking-tight">${balance.toFixed(2)}</h1><div className="flex items-center justify-center space-x-2 mt-2"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${isFrozen ? 'bg-red-500/10 text-red-500 border-red-500/20' : 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'}`}>{isFrozen ? 'Account Frozen' : 'Active Account'}</span></div></div>
+        <div className="relative w-full aspect-[1.586] rounded-3xl overflow-hidden mb-8 shadow-2xl shadow-emerald-900/20 group perspective-1000 transition-transform active:scale-[0.98]">
+            <div className={`absolute inset-0 transition-colors duration-500 ${isFrozen ? 'bg-neutral-800 grayscale' : 'bg-gradient-to-br from-neutral-900 via-emerald-950 to-black'}`} />
+            {!isFrozen && (<><div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_50%_-20%,_rgba(16,185,129,0.4),_transparent_70%)]" /><div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'linear-gradient(45deg, #10b981 1px, transparent 1px)', backgroundSize: '20px 20px' }} /></>)}
+            <div className="absolute inset-0 p-6 flex flex-col justify-between z-10"><div className="flex justify-between items-start"><div className="flex items-center space-x-2"><div className={`w-8 h-5 rounded border flex items-center justify-center ${isFrozen ? 'bg-neutral-700 border-neutral-600' : 'bg-emerald-500/20 border-emerald-500/40'}`}><div className={`w-4 h-3 border rounded-sm ${isFrozen ? 'border-neutral-500' : 'border-emerald-400/60'}`} /></div><span className={`font-mono text-[10px] ${isFrozen ? 'text-neutral-500' : 'text-emerald-500/60'}`}>CONTACTLESS</span></div><span className="font-bold italic text-xl text-white">VISA</span></div><div className="space-y-4"><div className="flex items-center justify-between"><div className="font-mono text-lg md:text-2xl text-white tracking-widest drop-shadow-md">{showDetails ? '4922 8491 0293 2025' : '•••• •••• •••• 2025'}</div><button onClick={() => setShowDetails(!showDetails)} className="text-white/50 hover:text-white transition-colors">{showDetails ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}</button></div><div className="flex justify-between items-end"><div><p className="text-[8px] text-neutral-400 uppercase tracking-widest mb-1">Card Holder</p><p className="font-medium text-sm tracking-wide text-neutral-200">RESEARCH OWNER</p></div><div className="text-right"><p className="text-[8px] text-neutral-400 uppercase tracking-widest mb-1">Expires</p><p className="font-mono text-sm tracking-wide text-neutral-200">09/29</p></div></div></div></div>
+            {isFrozen && (<div className="absolute inset-0 flex items-center justify-center z-20 bg-black/40 backdrop-blur-[2px]"><div className="bg-black/60 px-4 py-2 rounded-full border border-white/10 flex items-center space-x-2"><Lock className="w-4 h-4 text-white" /><span className="text-xs font-bold text-white">CARD FROZEN</span></div></div>)}
+        </div>
+        <div className="grid grid-cols-4 gap-3 mb-8">
+            <button onClick={handleTopUp} disabled={isFrozen} className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 border border-white/5 active:scale-95 transition-all hover:bg-white/10 disabled:opacity-50"><div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center mb-2 text-emerald-500"><Plus className="w-5 h-5" /></div><span className="text-[10px] font-bold">Top Up</span></button>
+            <button onClick={() => setShowSendModal(true)} disabled={isFrozen} className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 border border-white/5 active:scale-95 transition-all hover:bg-white/10 disabled:opacity-50"><div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center mb-2 text-blue-500"><Send className="w-5 h-5" /></div><span className="text-[10px] font-bold">Transfer</span></button>
+             <button onClick={() => setShowAnalytics(true)} className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white/5 border border-white/5 active:scale-95 transition-all hover:bg-white/10"><div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center mb-2 text-purple-500"><BarChart3 className="w-5 h-5" /></div><span className="text-[10px] font-bold">Analytics</span></button>
+            <button onClick={toggleFreeze} className={`flex flex-col items-center justify-center p-3 rounded-2xl border active:scale-95 transition-all ${isFrozen ? 'bg-red-500/20 border-red-500/40' : 'bg-white/5 border-white/5 hover:bg-white/10'}`}><div className={`w-10 h-10 rounded-full flex items-center justify-center mb-2 ${isFrozen ? 'bg-red-500 text-white' : 'bg-neutral-700/50 text-white'}`}>{isFrozen ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}</div><span className="text-[10px] font-bold">{isFrozen ? 'Unfreeze' : 'Freeze'}</span></button>
+        </div>
+        <div><h3 className="text-lg font-bold text-white mb-4">Transactions</h3><div className="space-y-3">{transactions.map((tx) => (<div key={tx.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors"><div className="flex items-center space-x-4"><div className={`p-3 rounded-full ${tx.type === 'credit' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-white/5 text-white'}`}>{tx.type === 'credit' ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}</div><div><h4 className="font-bold text-sm text-white">{tx.title}</h4><p className="text-xs text-neutral-500">{tx.category} • {tx.date}</p></div></div><span className={`font-mono font-bold text-sm ${tx.type === 'credit' ? 'text-emerald-400' : 'text-white'}`}>{tx.type === 'credit' ? '+' : '-'}${tx.amount.toFixed(2)}</span></div>))}</div></div>
+      </div>
+    </div>
+  );
+};
+</script>
+
+<script type="text/plain" data-path="src/components/LockScreen.tsx">
+import React, { useState, useEffect } from 'react';
+import { Lock, Unlock, Delete } from 'lucide-react';
+export const LockScreen: React.FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
+  const [pin, setPin] = useState('');
+  useEffect(() => { if (pin === '2025') onUnlock(); }, [pin]);
+  return (
+    <div className="fixed inset-0 bg-black text-white flex flex-col items-center justify-center z-[100]">
+      <div className="bg-emerald-900/20 p-8 rounded-full mb-8"><Lock className="w-12 h-12 text-emerald-500" /></div>
+      <h1 className="text-2xl mb-8 font-mono tracking-widest">SECURE ACCESS</h1>
+      <div className="flex space-x-4 mb-8">{[0,1,2,3].map(i => <div key={i} className={`w-3 h-3 rounded-full ${pin.length > i ? 'bg-emerald-500' : 'bg-gray-700'}`}></div>)}</div>
+      <div className="grid grid-cols-3 gap-6">{[1,2,3,4,5,6,7,8,9,0].map(n => <button key={n} onClick={() => setPin(p => p+n)} className="w-16 h-16 rounded-full bg-gray-800 text-xl font-bold hover:bg-gray-700 active:scale-95 transition-all">{n}</button>)}<button onClick={() => setPin(p => p.slice(0,-1))} className="w-16 h-16 rounded-full bg-red-900/50 flex items-center justify-center hover:bg-red-900/70"><Delete size={24}/></button></div>
+    </div>
+  );
+};
+</script>
+
+<script type="text/plain" data-path="src/components/AboutView.tsx">
+import React from 'react';
+import { ArrowLeft, ScanLine, Smartphone, Sparkles, Globe } from 'lucide-react';
+export const AboutView: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <div className="h-screen bg-black text-white p-6 overflow-y-auto animate-in fade-in">
+    <button onClick={onBack} className="p-2 bg-white/10 rounded-full mb-6"><ArrowLeft className="w-6 h-6"/></button>
+    <div className="text-center mb-10">
+      <div className="w-16 h-16 bg-emerald-500 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-[0_0_30px_#10b981]"><ScanLine size={32} className="text-black"/></div>
+      <h1 className="text-3xl font-bold mb-2">LensAI</h1>
+      <p className="text-gray-400">Premium Object Identification v2.5</p>
+    </div>
+    <div className="space-y-6 max-w-md mx-auto">
+       <div className="glass-panel p-6 rounded-2xl border border-white/10"><h3 className="font-bold flex items-center gap-3 mb-2 text-lg"><Smartphone className="text-emerald-400"/> 1. Capture</h3><p className="text-sm text-gray-400 leading-relaxed">Point your camera at any object. Our AI automatically optimizes focus, exposure, and white balance for the perfect shot.</p></div>
+       <div className="glass-panel p-6 rounded-2xl border border-white/10"><h3 className="font-bold flex items-center gap-3 mb-2 text-lg"><Sparkles className="text-purple-400"/> 2. Analyze</h3><p className="text-sm text-gray-400 leading-relaxed">The image is processed by Gemini 2.5 Flash, cross-referencing millions of data points instantly.</p></div>
+       <div className="glass-panel p-6 rounded-2xl border border-white/10"><h3 className="font-bold flex items-center gap-3 mb-2 text-lg"><Globe className="text-blue-400"/> 3. Discover</h3><p className="text-sm text-gray-400 leading-relaxed">Receive scientific classification, history, care instructions, and safety warnings in a beautiful card.</p></div>
+    </div>
+  </div>
+);
+</script>
+
+<script type="text/plain" data-path="src/components/HistoryView.tsx">
+import React, { useState } from 'react';
+import { ArrowLeft, Clock, Search, Trash2, Filter } from 'lucide-react';
+export const HistoryView: React.FC<any> = ({ history, onBack, onClear, onSelect }) => {
+  const [filter, setFilter] = useState('');
+  const filtered = history.filter((h: any) => h.name.toLowerCase().includes(filter.toLowerCase()));
+  return (
+  <div className="h-screen bg-black text-white p-6 flex flex-col animate-in fade-in">
+    <div className="flex justify-between items-center mb-4"><div className="flex items-center gap-3"><button onClick={onBack} className="p-2 bg-white/10 rounded-full"><ArrowLeft size={20}/></button><h1 className="text-xl font-bold">History</h1></div><button onClick={onClear} className="p-2 text-red-400 rounded-full"><Trash2 size={20}/></button></div>
+    <div className="relative mb-6"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16}/><input type="text" placeholder="Search..." value={filter} onChange={(e) => setFilter(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-sm focus:outline-none focus:border-emerald-500"/></div>
+    <div className="flex-1 overflow-auto space-y-3 pb-20">{filtered.map((h: any, i: number) => (<div key={h.id} onClick={() => onSelect(h)} className="flex gap-4 p-3 bg-white/5 rounded-xl border border-white/5 active:bg-white/10 transition-colors cursor-pointer"><img src={h.imageUrl} className="w-16 h-16 rounded-lg bg-gray-800 object-cover"/><div className="flex-1"><div className="flex justify-between"><h3 className="font-bold text-white">{h.name}</h3></div><p className="text-xs text-emerald-400 italic mb-1">{h.scientificName}</p></div></div>))}{history.length === 0 && <div className="text-center text-gray-500 mt-20"><Clock className="mx-auto mb-2 opacity-50 w-12 h-12"/><p>No scans recorded.</p></div>}</div>
+  </div>
+)};
+</script>
+
+<script type="text/plain" data-path="src/components/OwnerToolsView.tsx">
+import React from 'react';
+import { ArrowLeft, LogOut, Trash2, Download, Terminal } from 'lucide-react';
+export const OwnerToolsView: React.FC<{ onBack: () => void, onLogout: () => void }> = ({ onBack, onLogout }) => {
+  const exportData = () => { const d = localStorage.getItem('lensAI_history'); if(d) { const b = new Blob([d],{type:'json'}); const u = URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='backup.json'; a.click(); }};
+  return (
+    <div className="h-screen bg-black text-emerald-500 font-mono p-6 animate-in fade-in">
+      <button onClick={onBack}><ArrowLeft className="mb-4 text-emerald-700"/></button>
+      <h1 className="text-xl font-bold mb-8 flex items-center gap-2"><Terminal className="w-5 h-5"/> OWNER_ROOT</h1>
+      <div className="space-y-4">
+        <button onClick={exportData} className="flex items-center gap-3 p-4 bg-emerald-900/20 w-full rounded border border-emerald-500/20"><Download size={18}/> EXPORT DB</button>
+        <button onClick={() => {if(confirm("Factory Reset?")){localStorage.clear(); window.location.reload()}}} className="flex items-center gap-3 p-4 bg-red-900/10 text-red-500 w-full rounded border border-red-900/30"><Trash2 size={18}/> FACTORY RESET</button>
+      </div>
+      <button onClick={onLogout} className="mt-8 flex items-center justify-center gap-2 p-4 bg-white/5 text-gray-400 w-full rounded"><LogOut size={16}/> SYSTEM LOGOUT</button>
+    </div>
+  );
+};
+</script>
+
+<script type="text/plain" data-path="src/components/SubscriptionView.tsx">
+import React from 'react';
+import { ArrowLeft, Crown } from 'lucide-react';
+export const SubscriptionView: React.FC<{ onBack: () => void, onUpgrade: () => void }> = ({ onBack, onUpgrade }) => (
+  <div className="h-screen bg-black text-white p-6 animate-in fade-in">
+    <button onClick={onBack}><ArrowLeft className="mb-6 text-gray-400"/></button>
+    <div className="flex flex-col items-center mb-8"><Crown className="w-16 h-16 text-amber-400 mb-4 drop-shadow-[0_0_15px_rgba(251,191,36,0.5)]" /><h1 className="text-3xl font-bold mb-2">Premium Access</h1><p className="text-gray-400 text-center text-sm">Unlock the full power of Gemini 2.5</p></div>
+    <div className="space-y-4"><button onClick={onUpgrade} className="w-full py-4 bg-neutral-800 rounded-xl font-bold flex justify-between px-6"><span>Monthly</span> <span>$4.99</span></button><button onClick={onUpgrade} className="w-full py-4 bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl font-bold flex justify-between px-6 text-black"><span>Yearly</span> <span>$49.99</span></button></div>
+  </div>
+);
+</script>
+
+<script type="text/plain" data-path="src/components/LandingView.tsx">
+import React, { useState } from 'react';
+import { ArrowRight, ScanLine, Smartphone, Zap, ShieldCheck, ChevronDown, ChevronUp } from 'lucide-react';
+const FaqItem = ({q, a}: {q: string, a: string}) => { const [open, setOpen] = useState(false); return (<div className="border-b border-white/10"><button onClick={() => setOpen(!open)} className="w-full py-4 flex justify-between items-center text-left hover:text-emerald-400 transition-colors"><span className="font-bold">{q}</span>{open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}</button>{open && <p className="text-gray-400 pb-4 text-sm leading-relaxed">{a}</p>}</div>) }
+export const LandingView: React.FC<{ onLaunch: () => void, onOpenLegal: () => void, onOpenAbout: () => void }> = ({ onLaunch, onOpenLegal, onOpenAbout }) => (
+  <div className="min-h-screen bg-black text-white font-sans selection:bg-emerald-500/30">
+    <nav className="fixed top-0 w-full z-50 bg-black/80 backdrop-blur-md border-b border-white/10 px-6 py-4 flex justify-between items-center"><div className="flex items-center gap-2 font-bold text-lg"><div className="bg-emerald-500 p-1 rounded"><ScanLine size={16} className="text-black"/></div> LensAI</div><button onClick={onLaunch} className="px-4 py-2 bg-white/10 rounded-full text-xs font-bold border border-white/10 hover:bg-emerald-500 hover:text-black transition-all">Launch App</button></nav>
+    <header className="pt-32 pb-20 px-6 text-center max-w-4xl mx-auto"><div className="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold mb-6">v2.5 SYSTEM ONLINE</div><h1 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-b from-white to-gray-500 bg-clip-text text-transparent">Identify the Unknown.</h1><p className="text-xl text-gray-400 mb-10 max-w-2xl mx-auto">Scientific-grade analysis powered by Gemini 2.5.</p><div className="flex flex-col sm:flex-row gap-4 justify-center"><button onClick={onLaunch} className="px-8 py-4 bg-emerald-500 text-black font-bold rounded-full text-lg hover:scale-105 transition shadow-[0_0_30px_rgba(16,185,129,0.3)]">Initialize System</button><button onClick={onOpenAbout} className="px-8 py-4 bg-white/5 border border-white/10 text-white font-bold rounded-full text-lg hover:bg-white/10 transition">Features</button></div></header>
+    <section className="py-20 px-6 max-w-3xl mx-auto"><h2 className="text-3xl font-bold text-center mb-12">FAQ</h2><FaqItem q="Is it free?" a="Yes, the basic explorer tier is free forever."/><FaqItem q="How accurate is it?" a="We use the latest Gemini 2.5 Flash model."/></section>
+    <footer className="py-10 border-t border-white/10 text-center text-xs text-gray-600"><p>&copy; 2025 LensAI Technologies.</p></footer>
+  </div>
+);
+</script>
+
+<script type="text/plain" data-path="src/components/LegalView.tsx">
+import React, { useState } from 'react';
+import { ArrowLeft, Shield, FileText } from 'lucide-react';
+export const LegalView: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [tab, setTab] = useState('privacy');
+  return (
+    <div className="h-screen bg-black text-white p-6 flex flex-col animate-in fade-in">
+        <div className="flex justify-between items-center mb-8"><button onClick={onBack} className="p-2 bg-white/10 rounded-full"><ArrowLeft className="w-5 h-5"/></button><div className="bg-white/10 rounded-lg p-1 flex"><button onClick={() => setTab('privacy')} className={`px-3 py-1 text-xs font-bold rounded ${tab === 'privacy' ? 'bg-emerald-500 text-black' : 'text-gray-400'}`}>Privacy</button><button onClick={() => setTab('terms')} className={`px-3 py-1 text-xs font-bold rounded ${tab === 'terms' ? 'bg-emerald-500 text-black' : 'text-gray-400'}`}>Terms</button></div></div>
+        <div className="flex-1 overflow-y-auto">{tab === 'privacy' ? (<div className="space-y-4"><h1 className="text-2xl font-bold flex items-center gap-2"><Shield className="text-emerald-500"/> Privacy Policy</h1><p className="text-gray-400 text-sm leading-relaxed">LensAI processes images locally and securely via Gemini API. We do not store your images on our servers permanently.</p></div>) : (<div className="space-y-4"><h1 className="text-2xl font-bold flex items-center gap-2"><FileText className="text-blue-500"/> Terms of Service</h1><p className="text-gray-400 text-sm leading-relaxed">By using LensAI, you agree not to use the service for illegal activities.</p></div>)}</div>
+    </div>
+  );
+};
+</script>
+
+<!-- ======================================================= -->
+<!-- ZIP GENERATOR LOGIC -->
+<!-- ======================================================= -->
+    <script>
+        function buildAndDownload() {
+            const btn = document.getElementById('btn');
+            const status = document.getElementById('status');
+            btn.disabled = true;
+            status.textContent = "Packaging files...";
+
+            try {
+                const zip = new JSZip();
+                
+                // Select all script tags with file data
+                const scripts = document.querySelectorAll('script[type="text/plain"][data-path]');
+                
+                scripts.forEach(script => {
+                    const path = script.getAttribute('data-path');
+                    const content = script.textContent.trim();
+                    zip.file(path, content);
+                });
+
+                zip.generateAsync({type:"blob"}).then(function(content) {
+                    saveAs(content, "lens-ai-premium.zip");
+                    status.textContent = "Download Complete!";
+                    btn.disabled = false;
+                });
+            } catch (e) {
+                status.textContent = "Error: " + e.message;
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
